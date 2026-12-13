@@ -1,73 +1,17 @@
 @echo off
-setlocal EnableExtensions
+setlocal
 cd /d "%~dp0"
-
-set "PY="
-where py >nul 2>nul
-if not errorlevel 1 (
-  py -3 --version >nul 2>nul
-  if not errorlevel 1 set "PY=py -3"
-)
-
-if not defined PY (
-  for /f "delims=" %%P in ('where.exe python 2^>nul') do (
-    echo %%P | findstr /i "WindowsApps" >nul
-    if errorlevel 1 if not defined PY set PY="%%P"
-  )
-)
-
-if not defined PY (
-  for /d %%D in ("%LocalAppData%\Python\pythoncore-*-64") do (
-    if exist "%%~fD\python.exe" set PY="%%~fD\python.exe"
-  )
-)
-
-if not defined PY set "PY=python"
-echo [INFO] Python: %PY%
-%PY% --version
-if errorlevel 1 goto :error
-
-if not exist "tools\adb.exe" (
-  echo [WARN] No se encontro tools\adb.exe
-)
-if not exist "tools\scrcpy.exe" (
-  echo [WARN] No se encontro tools\scrcpy.exe
-)
-
-%PY% -c "import customtkinter" >nul 2>nul
-if errorlevel 1 (
-  %PY% -m pip install -r requirements.txt pyinstaller
-  if errorlevel 1 goto :error
-)
-%PY% -m PyInstaller --version >nul 2>nul
-if errorlevel 1 (
-  %PY% -m pip install -r requirements.txt pyinstaller
-  if errorlevel 1 goto :error
-)
-
-set "DIST_DIR=dist\build-%RANDOM%-%RANDOM%"
-%PY% -m PyInstaller --noconfirm --clean --distpath "%DIST_DIR%" ADBWirelessManager.spec
-if errorlevel 1 goto :error
-
-if exist tools (
-  if exist "%DIST_DIR%\ADBWirelessManager\tools" rmdir /s /q "%DIST_DIR%\ADBWirelessManager\tools"
-  mkdir "%DIST_DIR%\ADBWirelessManager\tools"
-  xcopy "tools\*" "%DIST_DIR%\ADBWirelessManager\tools\" /E /I /Y >nul
-) else (
-  echo [WARN] La carpeta tools no existe. La aplicacion necesitara adb y scrcpy en el PATH.
-)
-
-if exist "README.md" copy /Y "README.md" "%DIST_DIR%\ADBWirelessManager\README.md" >nul
-if exist "WINDOWS_BUILD.md" copy /Y "WINDOWS_BUILD.md" "%DIST_DIR%\ADBWirelessManager\WINDOWS_BUILD.md" >nul
-
-echo.
-echo Build completado: %DIST_DIR%\ADBWirelessManager\ADBWirelessManager.exe
-echo La carpeta tools se copia junto al ejecutable para mantener la distribucion portable.
-pause
-exit /b 0
-
-:error
-echo.
-echo Build fallido. Revisa los mensajes anteriores.
-pause
-exit /b 1
+where npm >nul 2>nul || (echo [ERROR] Instala Node.js 20 o superior.& exit /b 1)
+set "PATH=%USERPROFILE%\.cargo\bin;%ProgramFiles(x86)%\NSIS;%PATH%"
+where cargo >nul 2>nul || (echo [ERROR] Instala Rust desde https://rustup.rs& exit /b 1)
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+if not exist "%VSWHERE%" (echo [ERROR] Instala Visual Studio Build Tools con Desktop development with C++.& exit /b 1)
+for /f "usebackq tokens=*" %%V in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSINSTALL=%%V"
+if not defined VSINSTALL (echo [ERROR] No se encontro el compilador C++ de Visual Studio.& exit /b 1)
+call "%VSINSTALL%\Common7\Tools\VsDevCmd.bat" -arch=x64
+if errorlevel 1 exit /b 1
+if not exist node_modules call npm ci
+if errorlevel 1 exit /b 1
+call npm run tauri build -- --bundles nsis
+if errorlevel 1 exit /b 1
+echo Instalador Windows generado en src-tauri\target\release\bundle\nsis

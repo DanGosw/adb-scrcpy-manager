@@ -1,46 +1,55 @@
 # ADB Wireless Manager
 
-Aplicación de escritorio para gestionar dispositivos Android con ADB inalámbrico y scrcpy, sin cables.
+Aplicación de escritorio para descubrir, emparejar y administrar dispositivos Android mediante ADB inalámbrico, con control remoto a través de scrcpy.
 
-Interfaz en Python con CustomTkinter y tema oscuro/claro, soporte bilingüe (español/inglés), descubrimiento de dispositivos en la red (mDNS de ADB, sondeo TCP y caché ARP/vecinos) y tareas en segundo plano con cancelación, estados de carga (spinners, botones en estado de carga, barras de progreso) y toasts.
+La versión 4 usa Tauri 2, Rust y React/TypeScript. La interfaz es responsive, funciona con teclado y adapta navegación y controles a ventanas estrechas. Los procesos ADB y scrcpy se ejecutan localmente; la aplicación no envía datos a un servicio remoto.
 
-## Características
+## Funciones
 
-- **Conexión ADB confiable**: usa el puerto TLS real publicado en mDNS (`_adb-tls-connect._tcp`), no el puerto de emparejamiento. Si aparece el error `failed to read state: Success`, reinicia el servidor ADB y reintenta.
-- **Descubrimiento sin dependencias externas**: servicios mDNS de ADB (`adb mdns services`), sondeo TCP de puertos (5555, puertos guardados) y caché ARP/vecinos. No usa Nmap ni psutil.
-- **Emparejamiento por código** con detección automática del puerto de conexión tras emparejar.
-- **scrcpy** con gestión de procesos (inicio/parada, registro con rotación, argumentos extra, modo "abrir al conectar").
-- **Preferencias persistentes**: idioma, tema, auto-scrcpy, auto-refresh, timeout de escaneo, argumentos de scrcpy, rutas de adb/scrcpy y geometría de la ventana.
-- **Registro** con historial, niveles, filtros, autoscroll, exportación e importación al portapapeles.
-- Funciona en **Windows y Linux**. La distribución puede incluir binarios portables locales en `tools`; si no están, la aplicación busca `adb` y `scrcpy` en el PATH.
+- Dispositivos ADB conectados y actualización periódica.
+- Descubrimiento de servicios mDNS, emparejamiento con código y conexión manual.
+- Equipos guardados en el directorio de configuración de la aplicación.
+- Inicio de scrcpy, registro reciente de acciones, diagnóstico y temas claro/oscuro.
+- Estados de espera y progreso, mensajes de error accionables, navegación móvil y scroll con soporte de movimiento reducido.
 
 ## Requisitos
 
-- Python 3.10+ (solo para ejecutar desde fuente).
-- Dependencias de interfaz: `pip install -r requirements.txt`.
-- Binarios externos: `adb` y `scrcpy`. Para Windows: `adb.exe`, `scrcpy.exe`, sus DLLs y `scrcpy-server`. Para Linux: binarios ejecutables en `tools` o instalados en el PATH.
+- Node.js 20 o superior y Rust estable mediante rustup.
+- ADB y scrcpy instalados en el `PATH`, o distribuidos junto a la aplicación en `tools/`.
+- En Linux, WebKitGTK 4.1 y las dependencias de compilación del sistema.
 
-## Ejecución desde fuente
-
-```powershell
-python main.py
-```
-
-## Compilación Windows
-
-Ejecuta `build_windows.bat` en esta carpeta. Genera el ejecutable en una carpeta `dist/build-*/ADBWirelessManager/` y copia la carpeta `tools` junto al ejecutable (adb, scrcpy y sus DLLs).
-
-## Compilación Linux
+### Linux (Debian/Ubuntu)
 
 ```bash
-bash build_linux.sh
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev
+./build_linux.sh
 ```
+
+Los paquetes `.deb` y `.AppImage` quedan en `src-tauri/target/release/bundle/`.
+
+### Windows
+
+Instala Node.js 20+, Rust estable y Visual Studio Build Tools con el workload **Desktop development with C++**. Luego ejecuta `build_windows.bat`.
+
+El instalador NSIS queda en `src-tauri/target/release/bundle/nsis/`.
+
+### Desarrollo
+
+```bash
+npm ci
+npm run tauri dev
+```
+
+## Compilaciones automáticas
+
+GitHub Actions construye NSIS en Windows y paquetes `.deb` y `.AppImage` en Ubuntu por cada push a `main`. Descárgalos desde la pestaña **Actions** del repositorio.
+
+## Datos locales
+
+Los dispositivos guardados se escriben como `devices.json` dentro del directorio de configuración de Tauri. Los binarios de ADB/scrcpy son específicos de cada plataforma y no se incluyen en Git; se usa la instalación del sistema si no hay herramientas portables.
 
 ## Estructura
 
-- `main.py` — punto de entrada.
-- `config/` — configuración y rutas de binarios.
-- `core/` — capa ADB, escaneo, tareas, preferencias, registro, dispositivos, i18n, validadores y scrcpy.
-- `ui/` — shell, barra lateral, temas, widgets personalizados, páginas.
-- `tools/` — recursos gráficos y, opcionalmente, binarios portables locales (ignorados por Git).
-- `ADBWirelessManager.spec`, `build_windows.bat`, `build_linux.sh` — build.
+- `src/` — interfaz React/TypeScript y estilos.
+- `src-tauri/` — integración nativa Rust, comandos y empaquetado.
+- `core/`, `ui/`, `main.py` — implementación Python anterior, conservada como referencia durante la migración.

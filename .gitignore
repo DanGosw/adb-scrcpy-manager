@@ -2,6 +2,9 @@ __pycache__/
 *.py[cod]
 /build/
 /dist/
+/node_modules/
+/src-tauri/target/
+.DS_Store
 
 # ADB and scrcpy releases are platform-specific and supplied separately.
 /tools/*
