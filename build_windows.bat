@@ -12,6 +12,5 @@ call "%VSINSTALL%\Common7\Tools\VsDevCmd.bat" -arch=x64
 if errorlevel 1 exit /b 1
 if not exist node_modules call npm ci
 if errorlevel 1 exit /b 1
-call npm run tauri build -- --bundles nsis
+call npm run build:installers
 if errorlevel 1 exit /b 1
-echo Instalador Windows generado en src-tauri\target\release\bundle\nsis

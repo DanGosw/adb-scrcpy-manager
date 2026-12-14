@@ -22,16 +22,16 @@ La versión 4 usa Tauri 2, Rust y React/TypeScript. La interfaz es responsive, f
 
 ```bash
 sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev
-./build_linux.sh
+bash build_linux.sh
 ```
 
-Los paquetes `.deb` y `.AppImage` quedan en `src-tauri/target/release/bundle/`.
+Los paquetes `.deb` y `.AppImage` quedan en `installers/linux/`.
 
 ### Windows
 
 Instala Node.js 20+, Rust estable y Visual Studio Build Tools con el workload **Desktop development with C++**. Luego ejecuta `build_windows.bat`.
 
-El instalador NSIS queda en `src-tauri/target/release/bundle/nsis/`.
+El instalador NSIS queda en `installers/windows/`.
 
 ### Desarrollo
 
@@ -46,7 +46,7 @@ GitHub Actions construye NSIS en Windows y paquetes `.deb` y `.AppImage` en Ubun
 
 ## Datos locales
 
-Los dispositivos guardados se escriben como `devices.json` dentro del directorio de configuración de Tauri. Los binarios de ADB/scrcpy son específicos de cada plataforma y no se incluyen en Git; se usa la instalación del sistema si no hay herramientas portables.
+Los dispositivos guardados se escriben como `devices.json` dentro del directorio de configuración de Tauri. Los binarios de ADB/scrcpy son específicos de cada plataforma y no se incluyen en Git; puedes elegir sus ejecutables en **Ajustes → Herramientas**. Al restaurar la detección automática, la aplicación busca primero las herramientas portables y luego las del PATH.
 
 ## Estructura
 

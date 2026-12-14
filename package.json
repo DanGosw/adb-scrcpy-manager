@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc && vite build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "build:installers": "node scripts/build-installers.mjs"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.1",
