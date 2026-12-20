@@ -4,6 +4,19 @@ use std::{collections::HashMap, fs, path::PathBuf, process::{Child, Command, Std
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
+// Windows console tools otherwise flash a terminal each time ADB or scrcpy starts.
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+#[cfg(windows)]
+fn hide_console_window(command: &mut Command) {
+    use std::os::windows::process::CommandExt;
+    command.creation_flags(CREATE_NO_WINDOW);
+}
+
+#[cfg(not(windows))]
+fn hide_console_window(_command: &mut Command) {}
+
 struct AppState {
     processes: Mutex<HashMap<String, Child>>,
     tool_preferences: Mutex<()>,
@@ -128,7 +141,9 @@ fn reset_tool_path(app: AppHandle, tool: Tool) -> Result<ToolPath, String> {
 
 fn command(app: &AppHandle, tool: Tool, args: &[&str]) -> Result<String, String> {
     let name = tool.name();
-    let output = Command::new(tool_path(app, tool)?.resolved).args(args).output().map_err(|e| format!("No se pudo ejecutar {name}: {e}. Instálalo o configura su ruta en Ajustes."))?;
+    let mut process = Command::new(tool_path(app, tool)?.resolved);
+    hide_console_window(&mut process);
+    let output = process.args(args).output().map_err(|e| format!("No se pudo ejecutar {name}: {e}. Instálalo o configura su ruta en Ajustes."))?;
     let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
     let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
     let result = if stdout.is_empty() { stderr } else if stderr.is_empty() { stdout.clone() } else { format!("{stdout}\n{stderr}") };
@@ -238,6 +253,7 @@ async fn start_scrcpy(app: AppHandle, state: State<'_, AppState>, serial: String
     let adb = tool_path(&app, Tool::Adb)?;
     let scrcpy = tool_path(&app, Tool::Scrcpy)?;
     let mut command = Command::new(scrcpy.resolved);
+    hide_console_window(&mut command);
     if adb.resolved.is_absolute() {
         command.env("ADB", adb.resolved);
     }

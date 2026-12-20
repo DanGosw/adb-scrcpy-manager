@@ -8,6 +8,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x08000000;
+
 #[derive(Serialize)]
 pub struct Adapter {
     name: String,
@@ -18,7 +21,13 @@ pub struct Adapter {
 #[tauri::command]
 pub async fn list_adapters() -> Result<Vec<Adapter>, String> {
     #[cfg(windows)]
-    let output = Command::new("powershell.exe").args(["-NoProfile", "-NonInteractive", "-Command", r#"
+    let mut command = Command::new("powershell.exe");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    let output = command.args(["-NoProfile", "-NonInteractive", "-Command", r#"
         [Console]::OutputEncoding = [Text.Encoding]::UTF8
         $ErrorActionPreference = 'Stop'
         Get-NetAdapter | Where-Object Status -eq Up | ForEach-Object {
